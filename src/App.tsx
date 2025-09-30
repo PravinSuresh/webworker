@@ -1,35 +1,44 @@
-import { useState } from 'react'
-import reactLogo from './assets/react.svg'
-import viteLogo from '/vite.svg'
-import './App.css'
+import React, { useState } from "react";
+import PrimeWorker from "./worker?worker";
 
-function App() {
-  const [count, setCount] = useState(0)
+const App: React.FC = () => {
+	const [result, setResult] = useState<number[]>([]);
+	const [loading, setLoading] = useState(false);
 
-  return (
-    <>
-      <div>
-        <a href="https://vite.dev" target="_blank">
-          <img src={viteLogo} className="logo" alt="Vite logo" />
-        </a>
-        <a href="https://react.dev" target="_blank">
-          <img src={reactLogo} className="logo react" alt="React logo" />
-        </a>
-      </div>
-      <h1>Vite + React</h1>
-      <div className="card">
-        <button onClick={() => setCount((count) => count + 1)}>
-          count is {count}
-        </button>
-        <p>
-          Edit <code>src/App.tsx</code> and save to test HMR
-        </p>
-      </div>
-      <p className="read-the-docs">
-        Click on the Vite and React logos to learn more
-      </p>
-    </>
-  )
-}
+	const startWorker = () => {
+		setLoading(true);
 
-export default App
+		// Create a worker instance
+		const worker = new PrimeWorker();
+
+		worker.onmessage = (event: MessageEvent<number[]>) => {
+			setResult(event.data);
+			setLoading(false);
+			console.log("workers on message called");
+			worker.terminate(); // stop worker when done
+		};
+
+		worker.postMessage(20); // compute primes up to 20,000
+	};
+
+	return (
+		<div style={{ padding: "20px" }}>
+			<h2>Web Worker Demo (Vite + React + TS)</h2>
+			<button
+				onClick={startWorker}
+				disabled={loading}>
+				{loading ? "Calculating..." : "Find Primes"}
+			</button>
+
+			{result.length > 0 && (
+				<div>
+					<h4>First few primes:</h4>
+					<p>{result.slice(0, 20).join(", ")} ...</p>
+					<small>Total found: {result.length}</small>
+				</div>
+			)}
+		</div>
+	);
+};
+
+export default App;
